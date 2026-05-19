@@ -33,27 +33,43 @@ class Parser {
   }
 
   // Generic Document Extraction (PDF, Word, Markdown)
-  static Future<List<String>> parseDocumentInIsolate(Uint8List fileBytes, String extension) async {
-    return await compute(_parseDocumentTask, {'bytes': fileBytes, 'extension': extension});
+  static Future<List<String>> parseDocumentInIsolate(
+    Uint8List fileBytes,
+    String extension,
+  ) async {
+    return await compute(_parseDocumentTask, {
+      'bytes': fileBytes,
+      'extension': extension,
+    });
   }
 
-  static Future<List<String>> _parseDocumentTask(Map<String, dynamic> args) async {
+  static Future<List<String>> _parseDocumentTask(
+    Map<String, dynamic> args,
+  ) async {
     final Uint8List bytes = args['bytes'];
     final String extension = args['extension'];
 
     String rawText = '';
-    if (extension == 'pdf' || extension == 'docx' || extension == 'doc' || extension == 'md') {
-       final tempDir = Directory.systemTemp;
-       final tempFile = File('${tempDir.path}/temp_doc_${DateTime.now().millisecondsSinceEpoch}.$extension');
-       await tempFile.writeAsBytes(bytes);
-       final result = await TextExtractor().extractText(tempFile.path, isUrl: false);
-       rawText = result.text;
-       if (await tempFile.exists()) {
-         await tempFile.delete();
-       }
+    if (extension == 'pdf' ||
+        extension == 'docx' ||
+        extension == 'doc' ||
+        extension == 'md') {
+      final tempDir = Directory.systemTemp;
+      final tempFile = File(
+        '${tempDir.path}/temp_doc_${DateTime.now().millisecondsSinceEpoch}.$extension',
+      );
+      await tempFile.writeAsBytes(bytes);
+      final result = await TextExtractor().extractText(
+        tempFile.path,
+        isUrl: false,
+      );
+      rawText = result.text;
+      if (await tempFile.exists()) {
+        await tempFile.delete();
+      }
     } else {
-       // fallback or plain text
-       rawText = String.fromCharCodes(bytes);
+      // fallback or plain text
+      rawText = String.fromCharCodes(bytes);
     }
 
     return sanitizeAndTokenize(rawText);
@@ -63,7 +79,9 @@ class Parser {
   static Future<List<String>> parseImageOcr(String imagePath) async {
     final textRecognizer = TextRecognizer(script: TextRecognitionScript.latin);
     final inputImage = InputImage.fromFilePath(imagePath);
-    final RecognizedText recognizedText = await textRecognizer.processImage(inputImage);
+    final RecognizedText recognizedText = await textRecognizer.processImage(
+      inputImage,
+    );
     await textRecognizer.close();
 
     // The text recognizer can be heavy, but it's asynchronous. We sanitize on another thread to be safe.
@@ -71,7 +89,11 @@ class Parser {
   }
 
   static List<String> sanitizeAndTokenize(String rawText) {
-    final htmlTagExp = RegExp(r'<[^>]*>', multiLine: true, caseSensitive: false);
+    final htmlTagExp = RegExp(
+      r'<[^>]*>',
+      multiLine: true,
+      caseSensitive: false,
+    );
     String text = rawText.replaceAll(htmlTagExp, ' ');
 
     final footnoteExp = RegExp(r'\[\d+\]');

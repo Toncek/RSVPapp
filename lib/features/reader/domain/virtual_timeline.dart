@@ -27,7 +27,8 @@ class VirtualTimeline {
 
       double highDensityMult = word.isHighDensity ? 1.8 : 1.0;
 
-      double frameDelayMs = (60000 / wpm) *
+      double frameDelayMs =
+          (60000 / wpm) *
           word.punctuationMultiplier *
           word.lengthMultiplier *
           highDensityMult *

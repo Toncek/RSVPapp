@@ -15,9 +15,15 @@ class RsvpMath {
     double punctMult = 1.0;
 
     // Check for trailing punctuation
-    if (word.endsWith('.') || word.endsWith('!') || word.endsWith('?') || word.endsWith('…')) {
+    if (word.endsWith('.') ||
+        word.endsWith('!') ||
+        word.endsWith('?') ||
+        word.endsWith('…')) {
       punctMult = 2.2;
-    } else if (word.endsWith(',') || word.endsWith(';') || word.endsWith(':') || word.endsWith('—')) {
+    } else if (word.endsWith(',') ||
+        word.endsWith(';') ||
+        word.endsWith(':') ||
+        word.endsWith('—')) {
       punctMult = 1.5;
     }
 
@@ -35,7 +41,8 @@ class RsvpMath {
 
     // Check for high density (numbers or acronyms)
     bool isHighDensity = false;
-    if (RegExp(r'\d').hasMatch(strippedWord) || RegExp(r'^[A-Z]{2,}$').hasMatch(strippedWord)) {
+    if (RegExp(r'\d').hasMatch(strippedWord) ||
+        RegExp(r'^[A-Z]{2,}$').hasMatch(strippedWord)) {
       isHighDensity = true;
     }
 

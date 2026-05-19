@@ -10,12 +10,14 @@ class ReaderScreen extends ConsumerStatefulWidget {
   final VirtualTimeline timeline;
   final String? filePath;
   final int initialIndex;
+  final int? initialWpm;
 
   const ReaderScreen({
     super.key,
     required this.timeline,
     this.filePath,
     this.initialIndex = 0,
+    this.initialWpm,
   });
 
   @override
@@ -34,18 +36,30 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // Load initial timeline multipliers into the playback state
       final multipliers = widget.timeline.words.map((w) {
-         double highDensityMult = w.isHighDensity ? 1.8 : 1.0;
-         return w.punctuationMultiplier * w.lengthMultiplier * highDensityMult; // We handle slow-start in loop
+        double highDensityMult = w.isHighDensity ? 1.8 : 1.0;
+        return w.punctuationMultiplier *
+            w.lengthMultiplier *
+            highDensityMult; // We handle slow-start in loop
       }).toList();
-      ref.read(rsvpPlaybackProvider.notifier).loadDocument(multipliers, initialIndex: widget.initialIndex);
-      ref.read(rsvpPlaybackProvider.notifier).setWpm(widget.timeline.baseWpm);
+      ref
+          .read(rsvpPlaybackProvider.notifier)
+          .loadDocument(multipliers, initialIndex: widget.initialIndex);
+      ref
+          .read(rsvpPlaybackProvider.notifier)
+          .setWpm(widget.initialWpm ?? widget.timeline.baseWpm);
     });
 
     // Listen to provider changes to update progress periodically
     _subscription = ref.listenManual(rsvpPlaybackProvider, (previous, next) {
-      if (previous?.currentIndex != next.currentIndex && next.currentIndex % 10 == 0) { // save every 10 words
+      if (previous?.currentIndex != next.currentIndex &&
+          next.currentIndex % 10 == 0) {
+        // save every 10 words
         if (widget.filePath != null) {
-          _historyService.updateProgress(widget.filePath!, next.currentIndex);
+          _historyService.updateProgress(
+            widget.filePath!,
+            next.currentIndex,
+            next.wpm,
+          );
         }
       }
     });
@@ -91,21 +105,30 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           focusNode: _focusNode,
           autofocus: true,
           onKeyEvent: (KeyEvent event) {
-            if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.space) {
+            if (event is KeyDownEvent &&
+                event.logicalKey == LogicalKeyboardKey.space) {
               ref.read(rsvpPlaybackProvider.notifier).togglePlayPause();
             }
           },
           child: Container(
-            color: Colors.transparent, // Required to catch gestures over empty space
+            color: Colors
+                .transparent, // Required to catch gestures over empty space
             child: Stack(
               children: [
                 Center(
                   child: Consumer(
                     builder: (context, ref, child) {
-                      final currentIndex = ref.watch(rsvpPlaybackProvider.select((s) => s.currentIndex));
+                      final currentIndex = ref.watch(
+                        rsvpPlaybackProvider.select((s) => s.currentIndex),
+                      );
                       final currentWord = widget.timeline.words[currentIndex];
-                      final previousWord = currentIndex > 0 ? widget.timeline.words[currentIndex - 1] : null;
-                      final nextWord = currentIndex < widget.timeline.words.length - 1 ? widget.timeline.words[currentIndex + 1] : null;
+                      final previousWord = currentIndex > 0
+                          ? widget.timeline.words[currentIndex - 1]
+                          : null;
+                      final nextWord =
+                          currentIndex < widget.timeline.words.length - 1
+                          ? widget.timeline.words[currentIndex + 1]
+                          : null;
 
                       return RedicleViewer(
                         currentWord: currentWord,
@@ -126,36 +149,57 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     children: [
                       Consumer(
                         builder: (context, ref, child) {
-                           final currentIndex = ref.watch(rsvpPlaybackProvider.select((s) => s.currentIndex));
-                           final wpm = ref.watch(rsvpPlaybackProvider.select((s) => s.wpm));
-                           return Text(
+                          final currentIndex = ref.watch(
+                            rsvpPlaybackProvider.select((s) => s.currentIndex),
+                          );
+                          final wpm = ref.watch(
+                            rsvpPlaybackProvider.select((s) => s.wpm),
+                          );
+                          return Text(
                             '${widget.timeline.getRemainingTimeSeconds(currentIndex, wpm).toStringAsFixed(1)}s left',
                             style: const TextStyle(color: Colors.white54),
-                           );
-                        }
+                          );
+                        },
                       ),
                       Consumer(
                         builder: (context, ref, child) {
-                          final wpm = ref.watch(rsvpPlaybackProvider.select((s) => s.wpm));
-                          final notifier = ref.read(rsvpPlaybackProvider.notifier);
+                          final wpm = ref.watch(
+                            rsvpPlaybackProvider.select((s) => s.wpm),
+                          );
+                          final notifier = ref.read(
+                            rsvpPlaybackProvider.notifier,
+                          );
                           return Row(
                             children: [
                               IconButton(
-                                icon: const Icon(Icons.remove, color: Colors.white),
-                                onPressed: () => notifier.setWpm((wpm - 50).clamp(100, 1200)),
+                                icon: const Icon(
+                                  Icons.remove,
+                                  color: Colors.white,
+                                ),
+                                onPressed: () => notifier.setWpm(
+                                  (wpm - 50).clamp(100, 1200),
+                                ),
                               ),
                               Text(
                                 '$wpm WPM',
-                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.add, color: Colors.white),
-                                onPressed: () => notifier.setWpm((wpm + 50).clamp(100, 1200)),
+                                icon: const Icon(
+                                  Icons.add,
+                                  color: Colors.white,
+                                ),
+                                onPressed: () => notifier.setWpm(
+                                  (wpm + 50).clamp(100, 1200),
+                                ),
                               ),
                             ],
                           );
-                        }
-                      )
+                        },
+                      ),
                     ],
                   ),
                 ),
@@ -170,48 +214,80 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     children: [
                       Consumer(
                         builder: (context, ref, child) {
-                          final currentIndex = ref.watch(rsvpPlaybackProvider.select((s) => s.currentIndex));
-                          final wpm = ref.watch(rsvpPlaybackProvider.select((s) => s.wpm));
+                          final currentIndex = ref.watch(
+                            rsvpPlaybackProvider.select((s) => s.currentIndex),
+                          );
+                          final wpm = ref.watch(
+                            rsvpPlaybackProvider.select((s) => s.wpm),
+                          );
                           return IconButton(
-                            icon: const Icon(Icons.replay_10, color: Colors.white),
+                            icon: const Icon(
+                              Icons.replay_10,
+                              color: Colors.white,
+                            ),
                             onPressed: () {
-                              final newIndex = widget.timeline.skipByTime(currentIndex, -10000, wpm);
-                              ref.read(rsvpPlaybackProvider.notifier).seekTo(newIndex);
+                              final newIndex = widget.timeline.skipByTime(
+                                currentIndex,
+                                -10000,
+                                wpm,
+                              );
+                              ref
+                                  .read(rsvpPlaybackProvider.notifier)
+                                  .seekTo(newIndex);
                             },
                           );
-                        }
+                        },
                       ),
                       Consumer(
                         builder: (context, ref, child) {
-                           final isPlaying = ref.watch(rsvpPlaybackProvider.select((s) => s.isPlaying));
-                           return IconButton(
+                          final isPlaying = ref.watch(
+                            rsvpPlaybackProvider.select((s) => s.isPlaying),
+                          );
+                          return IconButton(
                             icon: Icon(
-                              isPlaying ? Icons.pause_circle_filled : Icons.play_circle_fill,
+                              isPlaying
+                                  ? Icons.pause_circle_filled
+                                  : Icons.play_circle_fill,
                               color: Colors.white,
                               size: 64,
                             ),
                             onPressed: () {
-                              ref.read(rsvpPlaybackProvider.notifier).togglePlayPause();
+                              ref
+                                  .read(rsvpPlaybackProvider.notifier)
+                                  .togglePlayPause();
                             },
                           );
-                        }
+                        },
                       ),
                       Consumer(
                         builder: (context, ref, child) {
-                           final currentIndex = ref.watch(rsvpPlaybackProvider.select((s) => s.currentIndex));
-                           final wpm = ref.watch(rsvpPlaybackProvider.select((s) => s.wpm));
-                           return IconButton(
-                            icon: const Icon(Icons.forward_10, color: Colors.white),
+                          final currentIndex = ref.watch(
+                            rsvpPlaybackProvider.select((s) => s.currentIndex),
+                          );
+                          final wpm = ref.watch(
+                            rsvpPlaybackProvider.select((s) => s.wpm),
+                          );
+                          return IconButton(
+                            icon: const Icon(
+                              Icons.forward_10,
+                              color: Colors.white,
+                            ),
                             onPressed: () {
-                              final newIndex = widget.timeline.skipByTime(currentIndex, 10000, wpm);
-                              ref.read(rsvpPlaybackProvider.notifier).seekTo(newIndex);
+                              final newIndex = widget.timeline.skipByTime(
+                                currentIndex,
+                                10000,
+                                wpm,
+                              );
+                              ref
+                                  .read(rsvpPlaybackProvider.notifier)
+                                  .seekTo(newIndex);
                             },
                           );
-                        }
+                        },
                       ),
                     ],
                   ),
-                )
+                ),
               ],
             ),
           ),
