@@ -30,7 +30,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
          return w.punctuationMultiplier * w.lengthMultiplier * highDensityMult; // We handle slow-start in loop
       }).toList();
       ref.read(rsvpPlaybackProvider.notifier).loadDocument(multipliers);
-      ref.read(rsvpPlaybackProvider.notifier).setWpm(widget.timeline.wpm);
+      ref.read(rsvpPlaybackProvider.notifier).setWpm(widget.timeline.baseWpm);
     });
   }
 

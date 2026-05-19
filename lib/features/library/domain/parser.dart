@@ -1,5 +1,6 @@
 import 'dart:isolate';
 import 'dart:typed_data';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:epub_plus/epub_plus.dart';
 import 'package:doc_text_extractor/doc_text_extractor.dart';
@@ -15,18 +16,18 @@ class Parser {
     final epubBook = await EpubReader.readBook(bytes);
     final StringBuffer textBuffer = StringBuffer();
 
-    if (epubBook.Chapters != null) {
-      for (var chapter in epubBook.Chapters!) {
-        textBuffer.writeln(chapter.HtmlContent ?? '');
-        if (chapter.SubChapters != null) {
-          for (var subChapter in chapter.SubChapters!) {
-            textBuffer.writeln(subChapter.HtmlContent ?? '');
+    if (epubBook.chapters != null) {
+      for (var chapter in epubBook.chapters!) {
+        textBuffer.writeln(chapter.htmlContent ?? '');
+        if (chapter.subChapters != null) {
+          for (var subChapter in chapter.subChapters!) {
+            textBuffer.writeln(subChapter.htmlContent ?? '');
           }
         }
       }
-    } else if (epubBook.Content?.Html != null) {
-      for (var html in epubBook.Content!.Html!.values) {
-        textBuffer.writeln(html.Content ?? '');
+    } else if (epubBook.content?.html != null) {
+      for (var html in epubBook.content!.html!.values) {
+        textBuffer.writeln(html.content ?? '');
       }
     }
 
@@ -43,11 +44,24 @@ class Parser {
     final String extension = args['extension'];
 
     String rawText = '';
-    // Use doc_text_extractor to pull raw strings
-    if (extension == 'pdf') {
-       rawText = DocTextExtractor.extractPdf(bytes);
-    } else if (extension == 'docx') {
-       rawText = DocTextExtractor.extractDocx(bytes);
+
+    if (extension == 'pdf' || extension == 'docx') {
+       // Create a temporary file
+       final tempDir = Directory.systemTemp;
+       final timestamp = DateTime.now().millisecondsSinceEpoch;
+       final tempFile = File('${tempDir.path}/temp_doc_$timestamp.$extension');
+
+       try {
+           await tempFile.writeAsBytes(bytes);
+           final extractor = TextExtractor();
+           final result = await extractor.extractText(tempFile.path, isUrl: false);
+           rawText = result.text;
+       } finally {
+           // Clean up
+           if (await tempFile.exists()) {
+               await tempFile.delete();
+           }
+       }
     } else {
        // fallback or plain text
        rawText = String.fromCharCodes(bytes);
