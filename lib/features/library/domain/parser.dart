@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
@@ -15,18 +16,18 @@ class Parser {
     final epubBook = await EpubReader.readBook(bytes);
     final StringBuffer textBuffer = StringBuffer();
 
-    if (epubBook.Chapters != null) {
-      for (var chapter in epubBook.Chapters!) {
-        textBuffer.writeln(chapter.HtmlContent ?? '');
-        if (chapter.SubChapters != null) {
-          for (var subChapter in chapter.SubChapters!) {
-            textBuffer.writeln(subChapter.HtmlContent ?? '');
+    if (epubBook.chapters.isNotEmpty) {
+      for (var chapter in epubBook.chapters) {
+        textBuffer.writeln(chapter.htmlContent ?? '');
+        if (chapter.subChapters.isNotEmpty) {
+          for (var subChapter in chapter.subChapters) {
+            textBuffer.writeln(subChapter.htmlContent ?? '');
           }
         }
       }
-    } else if (epubBook.Content?.Html != null) {
-      for (var html in epubBook.Content!.Html!.values) {
-        textBuffer.writeln(html.Content ?? '');
+    } else if (epubBook.content?.html != null) {
+      for (var html in epubBook.content!.html.values) {
+        textBuffer.writeln(html.content ?? '');
       }
     }
 
@@ -43,11 +44,15 @@ class Parser {
     final String extension = args['extension'];
 
     String rawText = '';
-    // Use doc_text_extractor to pull raw strings
-    if (extension == 'pdf') {
-       rawText = DocTextExtractor.extractPdf(bytes);
-    } else if (extension == 'docx') {
-       rawText = DocTextExtractor.extractDocx(bytes);
+    if (extension == 'pdf' || extension == 'docx' || extension == 'doc' || extension == 'md') {
+       final tempDir = Directory.systemTemp;
+       final tempFile = File('${tempDir.path}/temp_doc_${DateTime.now().millisecondsSinceEpoch}.$extension');
+       await tempFile.writeAsBytes(bytes);
+       final result = await TextExtractor().extractText(tempFile.path, isUrl: false);
+       rawText = result.text;
+       if (await tempFile.exists()) {
+         await tempFile.delete();
+       }
     } else {
        // fallback or plain text
        rawText = String.fromCharCodes(bytes);
