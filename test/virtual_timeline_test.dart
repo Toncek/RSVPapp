@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:app/features/reader/domain/virtual_timeline.dart';
+import 'package:jules_rsvp_app/features/reader/domain/virtual_timeline.dart';
 
 void main() {
   group('VirtualTimeline math and skipping', () {
