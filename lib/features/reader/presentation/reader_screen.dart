@@ -3,12 +3,20 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/playback_notifier.dart';
 import '../domain/virtual_timeline.dart';
+import '../../library/domain/history_service.dart';
 import 'redicle_viewer.dart';
 
 class ReaderScreen extends ConsumerStatefulWidget {
   final VirtualTimeline timeline;
+  final String? filePath;
+  final int initialIndex;
 
-  const ReaderScreen({super.key, required this.timeline});
+  const ReaderScreen({
+    super.key,
+    required this.timeline,
+    this.filePath,
+    this.initialIndex = 0,
+  });
 
   @override
   ConsumerState<ReaderScreen> createState() => _ReaderScreenState();
@@ -16,6 +24,7 @@ class ReaderScreen extends ConsumerStatefulWidget {
 
 class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   late FocusNode _focusNode;
+  final HistoryService _historyService = HistoryService();
 
   @override
   void initState() {
@@ -25,17 +34,28 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // Load initial timeline multipliers into the playback state
       final multipliers = widget.timeline.words.map((w) {
-         double slowStartMult = 1.0;
          double highDensityMult = w.isHighDensity ? 1.8 : 1.0;
          return w.punctuationMultiplier * w.lengthMultiplier * highDensityMult; // We handle slow-start in loop
       }).toList();
-      ref.read(rsvpPlaybackProvider.notifier).loadDocument(multipliers);
+      ref.read(rsvpPlaybackProvider.notifier).loadDocument(multipliers, initialIndex: widget.initialIndex);
       ref.read(rsvpPlaybackProvider.notifier).setWpm(widget.timeline.baseWpm);
+    });
+
+    // Listen to provider changes to update progress periodically
+    _subscription = ref.listenManual(rsvpPlaybackProvider, (previous, next) {
+      if (previous?.currentIndex != next.currentIndex && next.currentIndex % 10 == 0) { // save every 10 words
+        if (widget.filePath != null) {
+          _historyService.updateProgress(widget.filePath!, next.currentIndex);
+        }
+      }
     });
   }
 
+  ProviderSubscription<RsvpState>? _subscription;
+
   @override
   void dispose() {
+    _subscription?.close();
     _focusNode.dispose();
     super.dispose();
   }
@@ -117,9 +137,22 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       Consumer(
                         builder: (context, ref, child) {
                           final wpm = ref.watch(rsvpPlaybackProvider.select((s) => s.wpm));
-                          return Text(
-                            '$wpm WPM',
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                          final notifier = ref.read(rsvpPlaybackProvider.notifier);
+                          return Row(
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.remove, color: Colors.white),
+                                onPressed: () => notifier.setWpm((wpm - 50).clamp(100, 1200)),
+                              ),
+                              Text(
+                                '$wpm WPM',
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.add, color: Colors.white),
+                                onPressed: () => notifier.setWpm((wpm + 50).clamp(100, 1200)),
+                              ),
+                            ],
                           );
                         }
                       )

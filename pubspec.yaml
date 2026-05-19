@@ -22,6 +22,7 @@ dependencies:
   doc_text_extractor: ^2.1.0
   epub_plus: ^5.1.0
   image_picker: ^1.2.2
+  file_picker: ^11.0.2
 
 dev_dependencies:
   flutter_test:
