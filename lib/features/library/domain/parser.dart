@@ -1,6 +1,4 @@
 import 'dart:io';
-import 'dart:isolate';
-import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:epub_plus/epub_plus.dart';
 import 'package:doc_text_extractor/doc_text_extractor.dart';

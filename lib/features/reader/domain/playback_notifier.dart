@@ -34,10 +34,10 @@ class RsvpPlaybackNotifier extends StateNotifier<RsvpState> {
   int _totalWords = 0;
 
   // Ideally, timeline and multipliers come from the VirtualTimeline logic
-  void loadDocument(List<double> wordMultipliers) {
+  void loadDocument(List<double> wordMultipliers, {int initialIndex = 0}) {
     _multipliers = wordMultipliers;
     _totalWords = wordMultipliers.length;
-    state = state.copyWith(currentIndex: 0, isPlaying: false);
+    state = state.copyWith(currentIndex: initialIndex, isPlaying: false);
     _stopLoop();
   }
 
