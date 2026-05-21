@@ -7,9 +7,7 @@ class AppTheme {
       brightness: Brightness.dark,
       scaffoldBackgroundColor: const Color(0xFF121212),
       primaryColor: Colors.deepPurple,
-      textTheme: GoogleFonts.robotoMonoTextTheme(
-        ThemeData.dark().textTheme,
-      ),
+      textTheme: GoogleFonts.robotoMonoTextTheme(ThemeData.dark().textTheme),
       useMaterial3: true,
       colorScheme: const ColorScheme.dark(
         primary: Colors.deepPurple,

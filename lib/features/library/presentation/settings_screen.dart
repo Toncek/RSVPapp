@@ -52,7 +52,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const Text('Words Per Minute:'),
                 Text(
                   '$_currentWpm',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ],
             ),

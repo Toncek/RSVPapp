@@ -4,7 +4,16 @@ import 'package:jules_rsvp_app/features/reader/domain/virtual_timeline.dart';
 void main() {
   group('VirtualTimeline math and skipping', () {
     test('Timeline array maps exact lengths based on formulas', () {
-      final rawTokens = ['Hello', 'world.', 'This', 'is', 'a', 'test', 'of', 'time!'];
+      final rawTokens = [
+        'Hello',
+        'world.',
+        'This',
+        'is',
+        'a',
+        'test',
+        'of',
+        'time!',
+      ];
       // 8 words, so the timeline array should have 9 elements
       final timeline = VirtualTimeline.compile(rawTokens, 300);
 

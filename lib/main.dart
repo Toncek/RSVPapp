@@ -4,11 +4,7 @@ import 'core/theme/theme.dart';
 import 'features/library/presentation/library_screen.dart';
 
 void main() {
-  runApp(
-    const ProviderScope(
-      child: MyApp(),
-    ),
-  );
+  runApp(const ProviderScope(child: MyApp()));
 }
 
 class MyApp extends StatelessWidget {

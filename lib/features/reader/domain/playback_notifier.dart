@@ -12,11 +12,7 @@ class RsvpState {
     required this.wpm,
   });
 
-  RsvpState copyWith({
-    int? currentIndex,
-    bool? isPlaying,
-    int? wpm,
-  }) {
+  RsvpState copyWith({int? currentIndex, bool? isPlaying, int? wpm}) {
     return RsvpState(
       currentIndex: currentIndex ?? this.currentIndex,
       isPlaying: isPlaying ?? this.isPlaying,
@@ -27,7 +23,7 @@ class RsvpState {
 
 class RsvpPlaybackNotifier extends StateNotifier<RsvpState> {
   RsvpPlaybackNotifier()
-      : super(const RsvpState(currentIndex: 0, isPlaying: false, wpm: 300));
+    : super(const RsvpState(currentIndex: 0, isPlaying: false, wpm: 300));
 
   Timer? _timer;
   List<double> _multipliers = [];
@@ -42,7 +38,10 @@ class RsvpPlaybackNotifier extends StateNotifier<RsvpState> {
   }
 
   void play() {
-    if (state.isPlaying || _totalWords == 0 || state.currentIndex >= _totalWords) return;
+    if (state.isPlaying ||
+        _totalWords == 0 ||
+        state.currentIndex >= _totalWords)
+      return;
     state = state.copyWith(isPlaying: true);
     _loop();
   }
@@ -86,7 +85,8 @@ class RsvpPlaybackNotifier extends StateNotifier<RsvpState> {
       slowStartMult = 1.5 - (0.1 * state.currentIndex);
     }
 
-    final frameDelayMs = ((60000 / state.wpm) * currentMultiplier * slowStartMult).round();
+    final frameDelayMs =
+        ((60000 / state.wpm) * currentMultiplier * slowStartMult).round();
 
     _timer = Timer(Duration(milliseconds: frameDelayMs), () {
       if (!mounted) return;
@@ -112,6 +112,7 @@ class RsvpPlaybackNotifier extends StateNotifier<RsvpState> {
   }
 }
 
-final rsvpPlaybackProvider = StateNotifierProvider<RsvpPlaybackNotifier, RsvpState>((ref) {
-  return RsvpPlaybackNotifier();
-});
+final rsvpPlaybackProvider =
+    StateNotifierProvider<RsvpPlaybackNotifier, RsvpState>((ref) {
+      return RsvpPlaybackNotifier();
+    });
