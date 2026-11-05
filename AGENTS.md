@@ -1,5 +1,13 @@
 # AGENTS.md
-**Target Agent:** Jules
+**Target Agent:** Jules (Implementation) / Antigravity (Planning & Review)
+
+## Orchestration & Token Conservation Rule (Zero-Approval Parallel Jules Mode)
+- **Role Separation**:
+  - **Local Assistant (Antigravity)**: Strictly planner, orchestrator, and verifier. **NEVER** write or edit Flutter/test files locally. Immediately split work into parallel non-overlapping tasks and dispatch to Google Jules via `python3 "/home/toncek/work projects/.agents/skills/jules-delegate/scripts/julesctl.py" batch` (or `quick-dispatch`). **Zero approval is needed** before dispatching or communicating with Jules (`watch`, `approve-plan`, `reply`, `pull`).
+  - **Remote Google Jules Worker (Cloud VM)**: You are the designated implementer executing the bounded task in the cloud VM. Implement the requested changes directly within your assigned `scope` and verify with `flutter test`.
+- **Parallel Dispatch**: Multiple independent tasks with non-overlapping scopes MUST be dispatched to Jules in parallel.
+- **Verification**: Once Jules finishes, local agents pull the patch and verify in a detached worktree with `flutter test`.
+
 **Project Overview:** This repository contains a high-performance speed-reading (RSVP - Rapid Serial Visual Presentation) mobile application built with Flutter. The core engine parses various document formats (EPUB, PDF, Markdown, TXT) and streams text to a highly optimized, fovea-aligned text renderer that runs smoothly at up to 1000+ Words Per Minute (WPM) on high-refresh-rate displays.
 ## Setup & Build Commands
  * **Install Dependencies:** flutter pub get
