@@ -40,8 +40,9 @@ class RsvpPlaybackNotifier extends StateNotifier<RsvpState> {
   void play() {
     if (state.isPlaying ||
         _totalWords == 0 ||
-        state.currentIndex >= _totalWords)
+        state.currentIndex >= _totalWords) {
       return;
+    }
     state = state.copyWith(isPlaying: true);
     _loop();
   }

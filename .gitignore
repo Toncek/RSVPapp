@@ -5,3 +5,9 @@
 build/
 coverage/
 *.log
+.idea/
+*.iml
+.flutter-plugins
+.flutter-plugins-dependencies
+.vscode/
+.DS_Store
